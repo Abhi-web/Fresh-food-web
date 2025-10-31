@@ -1,0 +1,45 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Freshfood Admin - Orders</title>
+  <style>
+    body{font-family:Arial, sans-serif;padding:1rem}
+    table{width:100%;border-collapse:collapse}
+    th,td{border:1px solid #ddd;padding:.5rem;text-align:left}
+    th{background:#f5f5f5}
+    .btn{padding:.4rem .6rem;border-radius:.3rem;border:none;cursor:pointer}
+    .btn-pay{background:green;color:#fff}
+  </style>
+</head>
+<body>
+  <h1>Orders</h1>
+  <div id="orders"></div>
+
+  <script>
+    async function load(){
+      const res = await fetch('/api/orders')
+      const data = await res.json()
+      if(!data.ok) return document.getElementById('orders').innerText = 'Failed'
+      const orders = data.orders || []
+      if(orders.length === 0) return document.getElementById('orders').innerText = 'No orders yet.'
+      const html = ['<table><thead><tr><th>ID</th><th>Created</th><th>Items</th><th>Total</th><th>Status</th><th>Action</th></tr></thead><tbody>']
+      orders.forEach(o => {
+        const items = (o.items||[]).map(i => `${i.title} x${i.qty||1}`).join('<br>')
+        html.push(`<tr><td>${o.id}</td><td>${new Date(o.createdAt).toLocaleString()}</td><td>${items}</td><td>${o.total}</td><td id="status-${o.id}">${o.status||'pending'}</td><td><button class="btn btn-pay" onclick="markPaid('${o.id}')">Mark paid</button></td></tr>`)
+      })
+      html.push('</tbody></table>')
+      document.getElementById('orders').innerHTML = html.join('')
+    }
+    async function markPaid(id){
+      if(!confirm('Mark order '+id+' as paid?')) return
+      const res = await fetch('/api/orders/'+id, { method: 'PATCH', headers:{'content-type':'application/json'}, body: JSON.stringify({ status: 'paid' }) })
+      const data = await res.json()
+      if(data.ok){ document.getElementById('status-'+id).innerText = data.order.status }
+      else alert('Failed')
+    }
+    load()
+  </script>
+</body>
+</html>
